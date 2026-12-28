@@ -8,6 +8,12 @@
     "#ff8fa3",
     "#7bd389"
   ];
+  const FACE_IMAGES = [
+    "assets/Lala/senyum.png",
+    "assets/Lala/tertawa.png",
+    "assets/Lala/kaget.png",
+    "assets/Lala/sedih.png"
+  ];
   const CLARA_WISHES = [
     "HBD, Clara!",
     "Selamat ke-25!",
@@ -110,10 +116,35 @@
     }
   }
 
+  function speakWish(text) {
+    if (!soundEnabled || !("speechSynthesis" in window)) return;
+    try {
+      const cleanText = text.replace(/[^\p{L}\p{N}\s.,!?-]/gu, "").trim();
+      if (!cleanText) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = "id-ID";
+      utterance.rate = 1.05;
+      utterance.pitch = 1.1;
+
+      const voices = window.speechSynthesis.getVoices();
+      const idVoice = voices.find((v) => v.lang.toLowerCase().startsWith("id"));
+      if (idVoice) {
+        utterance.voice = idVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Abaikan jika browser tidak mendukung atau memblokir speech synthesis
+    }
+  }
+
   function showPopWish(x, y, index) {
+    const wishText = CLARA_WISHES[index % CLARA_WISHES.length];
     const wish = document.createElement("div");
     wish.className = "pop-wish";
-    wish.textContent = CLARA_WISHES[index % CLARA_WISHES.length];
+    wish.textContent = wishText;
 
     const padX = Math.min(110, window.innerWidth * 0.28);
     const clampedX = Math.min(window.innerWidth - padX, Math.max(padX, x));
@@ -124,6 +155,7 @@
     document.body.appendChild(wish);
 
     wish.addEventListener("animationend", () => wish.remove());
+    speakWish(wishText);
   }
 
   function spawnParticles(x, y, color, count = 14) {
@@ -262,8 +294,9 @@
     btn.setAttribute("aria-label", "Pecahkan balon");
 
     const isMobile = window.innerWidth < 520;
-    const size = Math.round((isMobile ? 56 : 64) + Math.random() * (isMobile ? 22 : 28));
+    const size = Math.round((isMobile ? 76 : 92) + Math.random() * (isMobile ? 22 : 28));
     const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const faceSrc = FACE_IMAGES[Math.floor(Math.random() * FACE_IMAGES.length)];
     const margin = Math.max(12, size * 0.4);
     const maxLeft = Math.max(margin, window.innerWidth - size - margin);
     const left = margin + Math.random() * (maxLeft - margin);
@@ -280,6 +313,17 @@
 
     const body = document.createElement("div");
     body.className = "balloon-body";
+
+    const windowEl = document.createElement("div");
+    windowEl.className = "balloon-window";
+    const faceImg = document.createElement("img");
+    faceImg.className = "balloon-face";
+    faceImg.src = faceSrc;
+    faceImg.alt = "";
+    faceImg.draggable = false;
+    windowEl.appendChild(faceImg);
+    body.appendChild(windowEl);
+
     const string = document.createElement("div");
     string.className = "balloon-string";
     btn.appendChild(body);
@@ -351,6 +395,9 @@
 
   btnSound.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
+    if (!soundEnabled && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
     btnSound.setAttribute("aria-pressed", String(soundEnabled));
     btnSound.textContent = soundEnabled ? "Suara: Aktif" : "Suara: Nonaktif";
   });
