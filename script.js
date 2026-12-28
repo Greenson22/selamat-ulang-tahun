@@ -42,6 +42,8 @@
   const btnSound = document.getElementById("btn-sound");
   const btnMusicBoost = document.getElementById("btn-music-boost");
   const bgMusic = document.getElementById("bg-music");
+  const characterLeft = document.querySelector(".character-left");
+  const characterRight = document.querySelector(".character-right");
   const fxCanvas = document.getElementById("fx-canvas");
   const ctx = fxCanvas.getContext("2d");
 
@@ -240,6 +242,35 @@
 
   document.addEventListener("pointerdown", unlockBgMusicOnGesture, { once: false });
   document.addEventListener("keydown", unlockBgMusicOnGesture, { once: false });
+
+  // Goyangan ritmis untuk dua karakter full body kiri & kanan saat backsound diputar
+  // (Tidak memakai createMediaElementSource agar output <audio> tidak pernah ter-mute oleh CORS/autoplay browser)
+  let smoothBeat = 0;
+  let danceStartMs = performance.now();
+
+  function animateCharactersToBeat(nowMs) {
+    if (characterLeft && characterRight) {
+      const isPlaying = bgMusic && !bgMusic.paused && soundEnabled;
+      const t = (nowMs - danceStartMs) / 1000;
+      const energy = isPlaying
+        ? Math.pow(Math.max(0, Math.sin(t * Math.PI * 1.9)), 2) * 0.65
+        : 0;
+
+      smoothBeat += (energy - smoothBeat) * 0.2;
+      const bounce = isPlaying ? Math.max(0, smoothBeat - 0.05) * 26 : 0;
+      const scaleY = isPlaying ? 1 + smoothBeat * 0.065 : 1;
+      const scaleX = isPlaying ? 1 - smoothBeat * 0.028 : 1;
+      const sway = isPlaying
+        ? Math.sin(t * Math.PI * 1.9) * (3 + smoothBeat * 4.5)
+        : Math.sin(t * 1.4) * 0.8;
+
+      characterLeft.style.transform = `translate3d(0, ${-bounce.toFixed(2)}px, 0) rotate(${sway.toFixed(2)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+      characterRight.style.transform = `translate3d(0, ${-(bounce * 0.92).toFixed(2)}px, 0) rotate(${(-sway).toFixed(2)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+    }
+    requestAnimationFrame(animateCharactersToBeat);
+  }
+
+  requestAnimationFrame(animateCharactersToBeat);
 
   function playPopSound() {
     if (!soundEnabled) return;
@@ -484,7 +515,10 @@
     }, 2900);
   }
 
-  function createBalloon() {
+  // Formasi balon teratur: jalur merata + gelombang lengkung (arch) yang rapi
+  let formationIndex = 0;
+
+  function createBalloon(slotOverride = null, waveOffset = 0) {
     if (gameFinished) return;
 
     const btn = document.createElement("button");
@@ -493,15 +527,26 @@
     btn.setAttribute("aria-label", "Pecahkan balon");
 
     const isMobile = window.innerWidth < 520;
-    const size = Math.round((isMobile ? 76 : 92) + Math.random() * (isMobile ? 22 : 28));
-    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-    const faceSrc = FACE_IMAGES[Math.floor(Math.random() * FACE_IMAGES.length)];
-    const margin = Math.max(12, size * 0.4);
-    const maxLeft = Math.max(margin, window.innerWidth - size - margin);
-    const left = margin + Math.random() * (maxLeft - margin);
-    const duration = 6.2 + Math.random() * 4.2;
-    const sway = 12 + Math.random() * 20;
-    const swayDuration = 2.4 + Math.random() * 1.8;
+    const lanes = isMobile ? 4 : 6;
+    const slot = slotOverride !== null ? slotOverride : formationIndex % lanes;
+    const currentIdx = formationIndex++;
+
+    const size = isMobile ? 84 : 100;
+    const color = COLORS[currentIdx % COLORS.length];
+    const faceSrc = FACE_IMAGES[currentIdx % FACE_IMAGES.length];
+
+    // Bagi lebar layar menjadi jalur merata di tengah (jauh dari tepi karakter)
+    const sidePad = isMobile ? 14 : Math.min(110, window.innerWidth * 0.08);
+    const usableWidth = Math.max(size, window.innerWidth - sidePad * 2 - size);
+    const step = lanes > 1 ? usableWidth / (lanes - 1) : 0;
+    const left = sidePad + slot * step;
+
+    // Sedikit efek lengkung (V/arch) lewat perbedaan durasi yang halus
+    const center = (lanes - 1) / 2;
+    const distFromCenter = Math.abs(slot - center) / Math.max(1, center);
+    const duration = 7.4 + distFromCenter * 0.75 + waveOffset;
+    const sway = 8;
+    const swayDuration = 3.2;
 
     btn.style.setProperty("--size", `${size}px`);
     btn.style.setProperty("--color", color);
@@ -582,22 +627,23 @@
     hintEl.classList.remove("is-faded");
     updateHud();
 
-    // Gelombang awal agar layar langsung ramai saat dibuka
-    const initialBurst = window.innerWidth < 520 ? 12 : 16;
-    for (let i = 0; i < initialBurst; i++) {
-      setTimeout(createBalloon, i * 140);
-    }
-
-    clearInterval(spawnTimer);
-    const maxBalloons = window.innerWidth < 520 ? 18 : 26;
-    spawnTimer = setInterval(() => {
-      if (balloonLayer.childElementCount < maxBalloons) {
-        createBalloon();
-        if (balloonLayer.childElementCount < Math.floor(maxBalloons * 0.6)) {
-          createBalloon();
-        }
+    // Gelombang awal: muncul berurutan dalam formasi gelombang melengkung
+    formationIndex = 0;
+    const isMobile = window.innerWidth < 520;
+    const lanes = isMobile ? 4 : 6;
+    const spawnFormationRow = () => {
+      for (let i = 0; i < lanes; i++) {
+        setTimeout(() => createBalloon(i), i * 210);
       }
-    }, 340);
+    };
+
+    spawnFormationRow();
+    clearInterval(spawnTimer);
+    spawnTimer = setInterval(() => {
+      if (balloonLayer.childElementCount < (isMobile ? 12 : 18)) {
+        spawnFormationRow();
+      }
+    }, 2600);
   }
 
   if (btnStart && welcomeOverlay) {

@@ -297,6 +297,8 @@ body {
   max-width: 38vw;
   object-fit: contain;
   object-position: bottom center;
+  transform-origin: bottom center;
+  will-change: transform;
   filter: drop-shadow(0 12px 24px rgba(27, 42, 56, 0.16));
   user-select: none;
   -webkit-user-drag: none;
