@@ -1,0 +1,330 @@
+(() => {
+  const TARGET_POPS = 10;
+  const COLORS = [
+    "#e84a5f",
+    "#f6ae2d",
+    "#2ec4b6",
+    "#5b7cfa",
+    "#ff8fa3",
+    "#7bd389"
+  ];
+
+  const balloonLayer = document.getElementById("balloon-layer");
+  const hud = document.getElementById("hud");
+  const poppedCountEl = document.getElementById("popped-count");
+  const targetCountEl = document.getElementById("target-count");
+  const progressFillEl = document.getElementById("progress-fill");
+  const hintEl = document.getElementById("hint");
+  const greetingOverlay = document.getElementById("greeting-overlay");
+  const btnReplay = document.getElementById("btn-replay");
+  const btnSound = document.getElementById("btn-sound");
+  const fxCanvas = document.getElementById("fx-canvas");
+  const ctx = fxCanvas.getContext("2d");
+
+  let poppedCount = 0;
+  let gameFinished = false;
+  let soundEnabled = true;
+  let spawnTimer = null;
+  let audioCtx = null;
+  let particles = [];
+  let rafId = null;
+
+  targetCountEl.textContent = String(TARGET_POPS);
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fxCanvas.width = Math.floor(window.innerWidth * dpr);
+    fxCanvas.height = Math.floor(window.innerHeight * dpr);
+    fxCanvas.style.width = `${window.innerWidth}px`;
+    fxCanvas.style.height = `${window.innerHeight}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+
+  function playPopSound() {
+    if (!soundEnabled) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520 + Math.random() * 140, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.085);
+
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.095);
+    } catch {
+      // Abaikan jika browser memblokir audio otomatis
+    }
+  }
+
+  function playWinChord() {
+    if (!soundEnabled) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const now = audioCtx.currentTime + i * 0.09;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      });
+    } catch {
+      // Abaikan jika browser memblokir audio otomatis
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 2.2 + Math.random() * 4.5;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.5,
+        size: 4 + Math.random() * 5,
+        color,
+        alpha: 1,
+        gravity: 0.16,
+        rotation: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.25,
+        shape: "circle"
+      });
+    }
+    ensureFxLoop();
+  }
+
+  function spawnConfettiBurst() {
+    const count = 90;
+    const width = window.innerWidth;
+    for (let i = 0; i < count; i++) {
+      const fromLeft = i % 2 === 0;
+      const x = fromLeft ? width * 0.15 : width * 0.85;
+      const y = window.innerHeight * 0.55;
+      const speed = 5 + Math.random() * 8;
+      const angle = fromLeft
+        ? -Math.PI / 2 + 0.15 + Math.random() * 0.7
+        : -Math.PI / 2 - 0.15 - Math.random() * 0.7;
+
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 6 + Math.random() * 7,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        alpha: 1,
+        gravity: 0.18,
+        rotation: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        shape: "rect"
+      });
+    }
+    ensureFxLoop();
+  }
+
+  function ensureFxLoop() {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(updateFx);
+  }
+
+  function updateFx() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.rotation += p.vr;
+      p.alpha -= p.shape === "rect" ? 0.008 : 0.025;
+
+      if (p.alpha <= 0 || p.y > window.innerHeight + 40) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+
+      if (p.shape === "rect") {
+        ctx.fillRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (particles.length > 0) {
+      rafId = requestAnimationFrame(updateFx);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function updateHud() {
+    poppedCountEl.textContent = String(poppedCount);
+    const pct = Math.min(100, (poppedCount / TARGET_POPS) * 100);
+    progressFillEl.style.width = `${pct}%`;
+    if (poppedCount > 0) {
+      hintEl.classList.add("is-faded");
+    }
+  }
+
+  function finishGame() {
+    gameFinished = true;
+    clearInterval(spawnTimer);
+    spawnTimer = null;
+
+    hud.classList.add("is-hidden");
+    playWinChord();
+    spawnConfettiBurst();
+
+    // Pecahkan sisa balon secara lembut
+    const remaining = balloonLayer.querySelectorAll(".balloon:not(.is-popped)");
+    remaining.forEach((b, idx) => {
+      setTimeout(() => {
+        b.classList.add("is-popped");
+        setTimeout(() => b.remove(), 220);
+      }, idx * 45);
+    });
+
+    setTimeout(() => {
+      greetingOverlay.hidden = false;
+      btnReplay.focus();
+    }, 420);
+  }
+
+  function createBalloon() {
+    if (gameFinished) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "balloon is-rising";
+    btn.setAttribute("aria-label", "Pecahkan balon");
+
+    const isMobile = window.innerWidth < 520;
+    const size = Math.round((isMobile ? 56 : 64) + Math.random() * (isMobile ? 22 : 28));
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const margin = Math.max(12, size * 0.4);
+    const maxLeft = Math.max(margin, window.innerWidth - size - margin);
+    const left = margin + Math.random() * (maxLeft - margin);
+    const duration = 6.2 + Math.random() * 4.2;
+    const sway = 12 + Math.random() * 20;
+    const swayDuration = 2.4 + Math.random() * 1.8;
+
+    btn.style.setProperty("--size", `${size}px`);
+    btn.style.setProperty("--color", color);
+    btn.style.setProperty("--duration", `${duration}s`);
+    btn.style.setProperty("--sway", `${sway}px`);
+    btn.style.setProperty("--sway-duration", `${swayDuration}s`);
+    btn.style.left = `${left}px`;
+
+    const body = document.createElement("div");
+    body.className = "balloon-body";
+    const string = document.createElement("div");
+    string.className = "balloon-string";
+    btn.appendChild(body);
+    btn.appendChild(string);
+
+    const handlePop = (ev) => {
+      if (gameFinished || btn.classList.contains("is-popped")) return;
+      ev.preventDefault();
+
+      const rect = body.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      btn.classList.add("is-popped");
+      playPopSound();
+      spawnParticles(cx, cy, color, 14);
+
+      poppedCount += 1;
+      updateHud();
+
+      setTimeout(() => btn.remove(), 220);
+
+      if (poppedCount >= TARGET_POPS) {
+        finishGame();
+      }
+    };
+
+    btn.addEventListener("pointerdown", handlePop);
+    btn.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        handlePop(ev);
+      }
+    });
+
+    btn.addEventListener("animationend", (ev) => {
+      if (ev.animationName === "rise") {
+        btn.remove();
+      }
+    });
+
+    balloonLayer.appendChild(btn);
+  }
+
+  function startGame() {
+    gameFinished = false;
+    poppedCount = 0;
+    balloonLayer.innerHTML = "";
+    greetingOverlay.hidden = true;
+    hud.classList.remove("is-hidden");
+    hintEl.classList.remove("is-faded");
+    updateHud();
+
+    // Gelombang awal agar layar langsung ramai saat dibuka
+    const initialBurst = window.innerWidth < 520 ? 8 : 11;
+    for (let i = 0; i < initialBurst; i++) {
+      setTimeout(createBalloon, i * 180);
+    }
+
+    clearInterval(spawnTimer);
+    spawnTimer = setInterval(() => {
+      if (balloonLayer.childElementCount < 16) {
+        createBalloon();
+      }
+    }, 580);
+  }
+
+  btnReplay.addEventListener("click", startGame);
+
+  btnSound.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    btnSound.setAttribute("aria-pressed", String(soundEnabled));
+    btnSound.textContent = soundEnabled ? "Suara: Aktif" : "Suara: Nonaktif";
+  });
+
+  startGame();
+})();
