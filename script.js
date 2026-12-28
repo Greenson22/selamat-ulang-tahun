@@ -57,7 +57,7 @@
   let bgMusicStarted = false;
   let bgFadeTimer = null;
   let musicBoosted = false;
-  const BG_START_TIME = 29;
+  const BG_START_TIME = 28;
   const BG_TARGET_VOLUME = 0.35;
   const BG_BOOST_VOLUME = 1;
 
