@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Ucapan Selamat</title>
+  <title>HBD Clara Rompas!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -19,6 +19,7 @@
     <div class="cloud cloud-3" aria-hidden="true"></div>
 
     <header class="hud" id="hud" aria-live="polite">
+      <p class="hud-title">HBD Clara Rompas!</p>
       <div class="progress-pill">
         <span class="progress-dot" aria-hidden="true"></span>
         <span class="progress-text">
@@ -28,7 +29,7 @@
       <div class="progress-track" aria-hidden="true">
         <div class="progress-fill" id="progress-fill"></div>
       </div>
-      <p class="hint" id="hint">Ketuk balon yang naik ke atas</p>
+      <p class="hint" id="hint">Jangan terburu-buru ya — baca dan dengar setiap kata yang muncul saat balon dipecahkan.</p>
     </header>
 
     <div class="character-layer" aria-hidden="true">
@@ -46,23 +47,72 @@
       />
     </div>
 
+    <button
+      type="button"
+      class="music-boost-btn"
+      id="btn-music-boost"
+      aria-label="Kuatkan suara musik"
+      aria-pressed="false"
+      title="Kuatkan musik"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    </button>
+
     <div class="balloon-layer" id="balloon-layer"></div>
     <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
 
-    <section class="greeting-overlay" id="greeting-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="greeting-title">
-      <article class="greeting-card">
-        <h1 class="greeting-title" id="greeting-title">Selamat Ulang Tahun, Clara!</h1>
-        <p class="greeting-body">
-          Selamat menapaki usia ke-25 di 29 Desember ini. Sejak lahir di 2001 hingga sekarang, semoga langkahmu selalu ringan, penuh tawa, sehat, dan dipenuhi hal-hal baik.
+    <section class="welcome-overlay" id="welcome-overlay" aria-modal="true" role="dialog" aria-labelledby="welcome-title">
+      <article class="welcome-card">
+        <span class="welcome-badge">29 Desember 2026</span>
+        <h1 class="welcome-title" id="welcome-title">Hai, Vikaris Clara!</h1>
+        <p class="welcome-body">
+          Ada kejutan kecil untuk ulang tahunmu ke-25. Pecahkan <strong>10 balon</strong> yang naik ke atas—jangan terburu-buru ya, baca dan dengarkan setiap ucapan yang muncul sampai surat spesial terbuka.
         </p>
-        <div class="greeting-actions">
-          <button type="button" class="btn-replay" id="btn-replay">Main lagi</button>
-          <button type="button" class="btn-sound" id="btn-sound" aria-pressed="true">Suara: Aktif</button>
-        </div>
+        <button type="button" class="welcome-btn" id="btn-start">
+          Mulai pecahkan balon
+        </button>
       </article>
+    </section>
+
+    <section class="greeting-overlay" id="greeting-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="greeting-title">
+      <div class="envelope-stage" id="envelope-stage">
+        <div class="envelope">
+          <div class="envelope-back" aria-hidden="true"></div>
+          <div class="envelope-flap" aria-hidden="true"></div>
+
+          <article class="letter">
+            <div class="letter-header">
+              <span class="letter-date">29 Desember 2026</span>
+              <span class="letter-badge">Surat Ulang Tahun</span>
+            </div>
+            <p class="letter-salutation">Untuk Vikaris Clara Rompas,</p>
+            <h1 class="greeting-title" id="greeting-title">HBD Clara Rompas!</h1>
+            <p class="greeting-body">
+              Selamat menapaki usia ke-25 sejak lahir di tahun 2001. Kiranya Tuhan yang setia terus meneguhkan panggilanmu sebagai Vikaris Pendeta—melayani jemaat dengan hati yang rendah, setia kepada Firman-Nya, dan hidup bagi kemuliaan Allah.
+            </p>
+            <blockquote class="letter-verse">
+              <p>“Jangan seorang pun menganggap engkau rendah karena engkau muda. Jadilah teladan bagi orang-orang percaya, dalam perkataanmu, dalam tingkah lakumu, dalam kasihmu, dalam kesetiaanmu dan dalam kesucianmu.”</p>
+              <cite>— 1 Timotius 4:12 (TB)</cite>
+            </blockquote>
+            <p class="letter-closing">Soli Deo Gloria.</p>
+            <div class="greeting-actions">
+              <button type="button" class="btn-replay" id="btn-replay">Main lagi</button>
+              <button type="button" class="btn-sound" id="btn-sound" aria-pressed="true">Suara: Aktif</button>
+            </div>
+          </article>
+
+          <div class="envelope-pocket" aria-hidden="true"></div>
+          <div class="envelope-seal" aria-hidden="true">✝</div>
+        </div>
+      </div>
     </section>
   </main>
 
+  <audio id="bg-music" src="assets/Lala/Happy Birthday Clara.mp3" loop preload="auto"></audio>
   <script src="script.js"></script>
 </body>
 </html>

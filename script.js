@@ -35,8 +35,13 @@
   const progressFillEl = document.getElementById("progress-fill");
   const hintEl = document.getElementById("hint");
   const greetingOverlay = document.getElementById("greeting-overlay");
+  const welcomeOverlay = document.getElementById("welcome-overlay");
+  const btnStart = document.getElementById("btn-start");
+  const envelopeStage = document.getElementById("envelope-stage");
   const btnReplay = document.getElementById("btn-replay");
   const btnSound = document.getElementById("btn-sound");
+  const btnMusicBoost = document.getElementById("btn-music-boost");
+  const bgMusic = document.getElementById("bg-music");
   const fxCanvas = document.getElementById("fx-canvas");
   const ctx = fxCanvas.getContext("2d");
 
@@ -47,6 +52,12 @@
   let audioCtx = null;
   let particles = [];
   let rafId = null;
+  let bgMusicStarted = false;
+  let bgFadeTimer = null;
+  let musicBoosted = false;
+  const BG_START_TIME = 29;
+  const BG_TARGET_VOLUME = 0.35;
+  const BG_BOOST_VOLUME = 1;
 
   targetCountEl.textContent = String(TARGET_POPS);
 
@@ -61,6 +72,89 @@
 
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
+
+  function fadeInBgMusic(durationMs = 6000) {
+    if (!bgMusic || !soundEnabled) return;
+    clearInterval(bgFadeTimer);
+    bgMusic.volume = 0;
+    const steps = 60;
+    const stepMs = durationMs / steps;
+    const increment = BG_TARGET_VOLUME / steps;
+    let currentStep = 0;
+
+    bgFadeTimer = setInterval(() => {
+      if (!soundEnabled || bgMusic.paused) {
+        clearInterval(bgFadeTimer);
+        return;
+      }
+      currentStep += 1;
+      bgMusic.volume = Math.min(BG_TARGET_VOLUME, currentStep * increment);
+      if (currentStep >= steps) {
+        clearInterval(bgFadeTimer);
+      }
+    }, stepMs);
+  }
+
+  function setMusicBoost(boosted) {
+    musicBoosted = boosted;
+    if (btnMusicBoost) {
+      btnMusicBoost.classList.toggle("is-boosted", boosted);
+      btnMusicBoost.setAttribute("aria-pressed", String(boosted));
+    }
+    if (bgMusic && soundEnabled) {
+      clearInterval(bgFadeTimer);
+      if (!bgMusicStarted) {
+        startBgMusic();
+      }
+      bgMusic.volume = boosted ? BG_BOOST_VOLUME : BG_TARGET_VOLUME;
+    }
+  }
+
+  function startBgMusic() {
+    if (!bgMusic || !soundEnabled || bgMusicStarted) return;
+    try {
+      const seekAndPlay = () => {
+        if (bgMusic.currentTime < BG_START_TIME) {
+          bgMusic.currentTime = BG_START_TIME;
+        }
+        bgMusic.volume = musicBoosted ? BG_BOOST_VOLUME : 0;
+        const p = bgMusic.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            bgMusicStarted = true;
+            if (!musicBoosted) {
+              fadeInBgMusic(6000);
+            }
+          }).catch(() => {
+            // Menunggu interaksi pengguna jika autoplay diblokir browser
+          });
+        } else {
+          bgMusicStarted = true;
+          if (!musicBoosted) {
+            fadeInBgMusic(6000);
+          }
+        }
+      };
+
+      if (bgMusic.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        bgMusic.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+        bgMusic.load();
+      }
+    } catch {
+      // Abaikan jika browser memblokir pemutaran audio
+    }
+  }
+
+  function unlockBgMusicOnGesture() {
+    if (!bgMusicStarted) {
+      startBgMusic();
+    }
+  }
+
+  document.addEventListener("pointerdown", unlockBgMusicOnGesture, { once: false });
+  document.addEventListener("keydown", unlockBgMusicOnGesture, { once: false });
 
   function playPopSound() {
     if (!soundEnabled) return;
@@ -168,7 +262,11 @@
     wish.style.top = `${clampedY}px`;
     document.body.appendChild(wish);
 
-    wish.addEventListener("animationend", () => wish.remove());
+    wish.addEventListener("animationend", (ev) => {
+      if (ev.target === wish && ev.animationName === "wish-float") {
+        wish.remove();
+      }
+    });
     speakWish(wishText);
   }
 
@@ -270,9 +368,6 @@
     poppedCountEl.textContent = String(poppedCount);
     const pct = Math.min(100, (poppedCount / TARGET_POPS) * 100);
     progressFillEl.style.width = `${pct}%`;
-    if (poppedCount > 0) {
-      hintEl.classList.add("is-faded");
-    }
   }
 
   function finishGame() {
@@ -295,6 +390,11 @@
 
     setTimeout(() => {
       greetingOverlay.hidden = false;
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (envelopeStage) envelopeStage.classList.add("is-open");
+        }, 140);
+      });
       btnReplay.focus();
     }, 2900);
   }
@@ -348,6 +448,10 @@
       if (gameFinished || btn.classList.contains("is-popped")) return;
       ev.preventDefault();
 
+      if (musicBoosted) {
+        setMusicBoost(false);
+      }
+
       const rect = body.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
@@ -388,6 +492,7 @@
     poppedCount = 0;
     balloonLayer.innerHTML = "";
     greetingOverlay.hidden = true;
+    if (envelopeStage) envelopeStage.classList.remove("is-open");
     hud.classList.remove("is-hidden");
     hintEl.classList.remove("is-faded");
     updateHud();
@@ -410,16 +515,40 @@
     }, 340);
   }
 
+  if (btnStart && welcomeOverlay) {
+    btnStart.addEventListener("click", () => {
+      welcomeOverlay.hidden = true;
+      startBgMusic();
+    });
+  }
+
   btnReplay.addEventListener("click", startGame);
+
+  if (btnMusicBoost) {
+    btnMusicBoost.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setMusicBoost(true);
+    });
+  }
 
   btnSound.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    if (!soundEnabled && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    if (!soundEnabled) {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (bgMusic) {
+        clearInterval(bgFadeTimer);
+        bgMusic.pause();
+      }
+    } else if (bgMusic) {
+      bgMusicStarted = false;
+      startBgMusic();
     }
     btnSound.setAttribute("aria-pressed", String(soundEnabled));
     btnSound.textContent = soundEnabled ? "Suara: Aktif" : "Suara: Nonaktif";
   });
 
+  startBgMusic();
   startGame();
 })();
