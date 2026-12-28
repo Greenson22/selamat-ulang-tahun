@@ -8,6 +8,18 @@
     "#ff8fa3",
     "#7bd389"
   ];
+  const CLARA_WISHES = [
+    "HBD, Clara!",
+    "Selamat ke-25!",
+    "29 Des spesial ✨",
+    "Sehat selalu ya",
+    "Makin bersinar!",
+    "Banyak rezeki",
+    "Selalu bahagia",
+    "Lahir 2001, keren!",
+    "Semoga tercapai",
+    "Hari terbaikmu!"
+  ];
 
   const balloonLayer = document.getElementById("balloon-layer");
   const hud = document.getElementById("hud");
@@ -96,6 +108,22 @@
     } catch {
       // Abaikan jika browser memblokir audio otomatis
     }
+  }
+
+  function showPopWish(x, y, index) {
+    const wish = document.createElement("div");
+    wish.className = "pop-wish";
+    wish.textContent = CLARA_WISHES[index % CLARA_WISHES.length];
+
+    const padX = Math.min(110, window.innerWidth * 0.28);
+    const clampedX = Math.min(window.innerWidth - padX, Math.max(padX, x));
+    const clampedY = Math.min(window.innerHeight - 60, Math.max(92, y));
+
+    wish.style.left = `${clampedX}px`;
+    wish.style.top = `${clampedY}px`;
+    document.body.appendChild(wish);
+
+    wish.addEventListener("animationend", () => wish.remove());
   }
 
   function spawnParticles(x, y, color, count = 14) {
@@ -268,6 +296,7 @@
       btn.classList.add("is-popped");
       playPopSound();
       spawnParticles(cx, cy, color, 14);
+      showPopWish(cx, cy, poppedCount);
 
       poppedCount += 1;
       updateHud();
