@@ -15,17 +15,18 @@
     "assets/Lala/sedih.png"
   ];
   const CLARA_WISHES = [
-    "HBD, Clara!",
-    "Selamat ke-25!",
-    "29 Des spesial ✨",
-    "Sehat selalu ya",
-    "Makin bersinar!",
-    "Banyak rezeki",
-    "Selalu bahagia",
-    "Lahir 2001, keren!",
-    "Semoga tercapai",
-    "Hari terbaikmu!"
+    "Soli Deo Gloria, Clara!",
+    "Kiranya kasih karunia menyertaimu, Lala.",
+    "Bertumbuh dalam iman dan firman, Vik Lala.",
+    "Tuhan setia di usia 25, Nci Lala.",
+    "Hidup bagi kemuliaan Tuhan, Clara.",
+    "Jangan ngantuk dulu yah Vik Lala",
+    "Diberkati untuk menjadi berkat, Vik Lala.",
+    "Sukacita penuh dalam Kristus, Nci Lala.",
+    "Kiranya hikmat Tuhan memimpinmu, Clara.",
+    "Anugerah Tuhan selalu cukup, Lala."
   ];
+  const WISH_SYMBOLS = ["✦", "✝", "✿", "★", "♡", "☕", "✧", "♪", "❖", "❀"];
 
   const balloonLayer = document.getElementById("balloon-layer");
   const hud = document.getElementById("hud");
@@ -140,15 +141,28 @@
     }
   }
 
-  function showPopWish(x, y, index) {
+  function showPopWish(x, y, index, color) {
     const wishText = CLARA_WISHES[index % CLARA_WISHES.length];
+    const symbol = WISH_SYMBOLS[index % WISH_SYMBOLS.length];
+
     const wish = document.createElement("div");
     wish.className = "pop-wish";
-    wish.textContent = wishText;
+    wish.style.setProperty("--wish-color", color || "#e84a5f");
 
-    const padX = Math.min(110, window.innerWidth * 0.28);
+    const iconEl = document.createElement("span");
+    iconEl.className = "pop-wish-icon";
+    iconEl.setAttribute("aria-hidden", "true");
+    iconEl.textContent = symbol;
+
+    const textEl = document.createElement("span");
+    textEl.textContent = wishText;
+
+    wish.appendChild(iconEl);
+    wish.appendChild(textEl);
+
+    const padX = Math.min(130, window.innerWidth * 0.34);
     const clampedX = Math.min(window.innerWidth - padX, Math.max(padX, x));
-    const clampedY = Math.min(window.innerHeight - 60, Math.max(92, y));
+    const clampedY = Math.min(window.innerHeight - 64, Math.max(96, y));
 
     wish.style.left = `${clampedX}px`;
     wish.style.top = `${clampedY}px`;
@@ -282,7 +296,7 @@
     setTimeout(() => {
       greetingOverlay.hidden = false;
       btnReplay.focus();
-    }, 420);
+    }, 2900);
   }
 
   function createBalloon() {
@@ -326,6 +340,7 @@
 
     const string = document.createElement("div");
     string.className = "balloon-string";
+    string.style.setProperty("--string-duration", `${1.3 + Math.random() * 1.1}s`);
     btn.appendChild(body);
     btn.appendChild(string);
 
@@ -340,7 +355,7 @@
       btn.classList.add("is-popped");
       playPopSound();
       spawnParticles(cx, cy, color, 14);
-      showPopWish(cx, cy, poppedCount);
+      showPopWish(cx, cy, poppedCount, color);
 
       poppedCount += 1;
       updateHud();
@@ -378,17 +393,21 @@
     updateHud();
 
     // Gelombang awal agar layar langsung ramai saat dibuka
-    const initialBurst = window.innerWidth < 520 ? 8 : 11;
+    const initialBurst = window.innerWidth < 520 ? 12 : 16;
     for (let i = 0; i < initialBurst; i++) {
-      setTimeout(createBalloon, i * 180);
+      setTimeout(createBalloon, i * 140);
     }
 
     clearInterval(spawnTimer);
+    const maxBalloons = window.innerWidth < 520 ? 18 : 26;
     spawnTimer = setInterval(() => {
-      if (balloonLayer.childElementCount < 16) {
+      if (balloonLayer.childElementCount < maxBalloons) {
         createBalloon();
+        if (balloonLayer.childElementCount < Math.floor(maxBalloons * 0.6)) {
+          createBalloon();
+        }
       }
-    }, 580);
+    }, 340);
   }
 
   btnReplay.addEventListener("click", startGame);
