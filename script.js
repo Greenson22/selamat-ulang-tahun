@@ -199,6 +199,7 @@
 
   function startBgMusic() {
     if (!bgMusic || !soundEnabled || bgMusicStarted) return;
+    if (loadingOverlay && !loadingOverlay.hasAttribute("hidden")) return;
     try {
       const seekAndPlay = () => {
         if (bgMusic.currentTime < BG_START_TIME) {
