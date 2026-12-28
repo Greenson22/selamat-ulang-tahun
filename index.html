@@ -11,13 +11,16 @@
   <meta property="og:url" content="https://clara-happy-birthday.vercel.app/" />
   <meta property="og:title" content="HBD Clara Rompas!" />
   <meta property="og:description" content="Selamat ulang tahun Clara Rompas! Ada kejutan spesial buat kamu." />
-  <meta property="og:image" content="https://clara-happy-birthday.vercel.app/assets/Lala/kaget.png" />
+  <meta property="og:image" content="https://clara-happy-birthday.vercel.app/assets/Lala/og-kaget.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="600" />
+  <meta property="og:image:height" content="600" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="HBD Clara Rompas!" />
   <meta name="twitter:description" content="Selamat ulang tahun Clara Rompas! Ada kejutan spesial buat kamu." />
-  <meta name="twitter:image" content="https://clara-happy-birthday.vercel.app/assets/Lala/kaget.png" />
+  <meta name="twitter:image" content="https://clara-happy-birthday.vercel.app/assets/Lala/og-kaget.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -78,6 +81,22 @@
 
     <div class="balloon-layer" id="balloon-layer"></div>
     <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
+
+    <section class="loading-overlay" id="loading-overlay" aria-live="polite" aria-label="Memuat kejutan ulang tahun">
+      <div class="loading-card">
+        <div class="loading-balloons" aria-hidden="true">
+          <span class="lb lb-1"></span>
+          <span class="lb lb-2"></span>
+          <span class="lb lb-3"></span>
+        </div>
+        <h2 class="loading-title">Menyiapkan kejutan...</h2>
+        <p class="loading-subtitle" id="loading-status">Memuat balon &amp; foto spesial untuk Clara</p>
+        <div class="loading-bar-track" aria-hidden="true">
+          <div class="loading-bar-fill" id="loading-bar-fill"></div>
+        </div>
+        <span class="loading-percent" id="loading-percent">0%</span>
+      </div>
+    </section>
 
     <section class="welcome-overlay" id="welcome-overlay" aria-modal="true" role="dialog" aria-labelledby="welcome-title">
       <article class="welcome-card">

@@ -61,6 +61,91 @@
 
   targetCountEl.textContent = String(TARGET_POPS);
 
+  // Preloader: muat semua gambar & audio sebelum intro ditampilkan
+  const loadingOverlay = document.getElementById("loading-overlay");
+  const loadingBarFill = document.getElementById("loading-bar-fill");
+  const loadingPercent = document.getElementById("loading-percent");
+  const loadingStatus = document.getElementById("loading-status");
+
+  const PRELOAD_IMAGES = [
+    "assets/Lala/full_body.png",
+    "assets/Lala/full_body_jaket.png",
+    ...FACE_IMAGES
+  ];
+
+  function preloadAssets() {
+    if (!loadingOverlay) return;
+    const total = PRELOAD_IMAGES.length + (bgMusic ? 1 : 0);
+    let loaded = 0;
+    let finished = false;
+
+    const updateProgress = (label) => {
+      loaded += 1;
+      const pct = Math.min(100, Math.round((loaded / total) * 100));
+      if (loadingBarFill) loadingBarFill.style.width = `${pct}%`;
+      if (loadingPercent) loadingPercent.textContent = `${pct}%`;
+      if (loadingStatus && label) loadingStatus.textContent = label;
+    };
+
+    const finishLoading = () => {
+      if (finished) return;
+      finished = true;
+      if (loadingBarFill) loadingBarFill.style.width = "100%";
+      if (loadingPercent) loadingPercent.textContent = "100%";
+      if (loadingStatus) loadingStatus.textContent = "Siap! Selamat ulang tahun Clara ✨";
+      setTimeout(() => {
+        loadingOverlay.classList.add("is-hidden");
+        setTimeout(() => {
+          loadingOverlay.setAttribute("hidden", "");
+        }, 560);
+      }, 320);
+    };
+
+    const tasks = PRELOAD_IMAGES.map((src) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        updateProgress("Memuat foto spesial untuk Clara...");
+        resolve();
+      };
+      img.onerror = () => {
+        updateProgress("Menyiapkan elemen kejutan...");
+        resolve();
+      };
+      img.src = src;
+    }));
+
+    if (bgMusic) {
+      tasks.push(new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          updateProgress("Menyiapkan musik ulang tahun...");
+          resolve();
+        };
+        if (bgMusic.readyState >= 3) {
+          done();
+          return;
+        }
+        bgMusic.addEventListener("canplaythrough", done, { once: true });
+        bgMusic.addEventListener("loadeddata", done, { once: true });
+        bgMusic.addEventListener("error", done, { once: true });
+        bgMusic.load();
+        // Batas waktu aman untuk audio di koneksi lambat / browser mobile
+        setTimeout(done, 4000);
+      }));
+    }
+
+    // Batas waktu maksimal agar user tidak tertahan selamanya
+    const safetyTimer = setTimeout(finishLoading, 10000);
+    Promise.all(tasks).then(() => {
+      clearTimeout(safetyTimer);
+      finishLoading();
+    });
+  }
+
+  preloadAssets();
+
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     fxCanvas.width = Math.floor(window.innerWidth * dpr);
